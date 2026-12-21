@@ -1,0 +1,136 @@
+body {
+  background: var(--surface);
+}
+.page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  padding: var(--pad);
+  gap: var(--lg);
+}
+.top,
+.route-name,
+.overview-group-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sm);
+}
+.top {
+  justify-content: space-between;
+}
+.title h1 {
+  font-size: 1.5rem;
+}
+.title p,
+.route-status,
+.route-section,
+.hint,
+.loading {
+  font-size: var(--small);
+  color: var(--muted);
+}
+.content {
+  display: grid;
+  min-height: 0;
+  gap: var(--xl);
+  grid-template-columns: 1fr minmax(270px, 27%);
+}
+.map-wrap {
+  min-height: 0;
+}
+#map {
+  height: 100%;
+  width: 100%;
+  border: var(--rule);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: #252521;
+}
+.legend {
+  overflow: auto;
+}
+.legend h2 {
+  font-size: 1.23rem;
+  padding-bottom: var(--md);
+}
+.route-item {
+  border-top: var(--rule);
+  padding: var(--md) 0;
+}
+.swatch {
+  height: 12px;
+  width: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+.overview-group-name,
+.route-name {
+  font-weight: 620;
+  font-size: var(--body);
+}
+.overview-group-name {
+  cursor: pointer;
+}
+.overview-route-list {
+  padding-left: 22px;
+  margin-top: var(--sm);
+  font-size: var(--small);
+}
+.route-status {
+  margin-top: 4px;
+}
+.hint {
+  padding: var(--lg) 0;
+  border-top: var(--rule);
+}
+@media (max-width: 800px) {
+  .page {
+    height: auto;
+    grid-template-rows: auto auto;
+  }
+  .content {
+    grid-template-columns: 1fr;
+  }
+  .map-wrap {
+    height: 55dvh;
+  }
+  .actions {
+    justify-content: start;
+  }
+}
+@media print {
+  html,
+  body {
+    background: white;
+    color: black;
+  }
+  .page,
+  .content {
+    display: block;
+    height: auto;
+    padding: 0;
+  }
+  .actions {
+    display: none;
+  }
+  .map-wrap {
+    height: 175mm;
+    margin-block: 5mm;
+  }
+  .legend {
+    overflow: visible;
+  }
+  .route-item {
+    break-inside: avoid;
+  }
+  .route-status,
+  .route-section,
+  .hint,
+  .title p {
+    color: #333;
+  }
+  .swatch {
+    print-color-adjust: exact;
+  }
+}

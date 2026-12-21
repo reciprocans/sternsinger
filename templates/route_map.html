@@ -1,0 +1,72 @@
+{% from '_icons.html' import icon %}
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ 'Gesamtkarte' if overview else 'Gruppenkarte' }} – Sternsinger {{ app_version }}</title>
+{% include "_base.html" %}
+<link rel="stylesheet" href="/vendor/leaflet.css"><link rel="stylesheet" href="/static/map.css?v={{ app_version }}"></head>
+<body{% if overview %} class="overview-map"{% endif %}>
+<div class="page">
+  <div class="top">
+    <div class="title"><h1 id="title">{{ 'Gesamtkarte' if overview else 'Gruppenkarte' }}</h1><p id="subtitle">Straßen und Teilstücke werden geladen …</p></div>
+    <div class="actions">{% include "_theme.html" %}<button class="btn" onclick="location.reload()">{{ icon('refresh-cw') }}Neu laden</button><button class="btn primary" onclick="window.print()">{{ icon('printer') }}Karte drucken</button></div>
+  </div>
+  <div class="content">
+    <div class="map-wrap"><div id="map"><div class="loading">Karte wird vorbereitet …</div></div></div>
+    <aside class="legend"><h2>{{ 'Gruppen' if overview else 'Zuordnung' }}</h2><div id="legend"><div class="loading">Straßen werden aufgelöst …</div></div><div class="hint">{% if overview %}Über die Legende kannst du Gruppen ein- und ausblenden, um überlappende Straßen zu prüfen. Gestrichelte Linien zeigen den Straßenverlauf, wenn das zugeordnete Teilstück nicht genau ermittelt werden konnte.{% else %}Bei Teilstücken mit Hausnummernbereich (z. B. „1–35“) versucht die App Start und Ende automatisch zu erkennen und den Abschnitt hervorzuheben. Freie Beschreibungen werden als Hinweis in der Legende ausgegeben.{% endif %} Kartendaten © OpenStreetMap-Mitwirkende.</div></aside>
+  </div>
+</div>
+<script src="/vendor/leaflet.js"></script>
+{% if overview %}
+<script src="/static/overview-route-map.js?v={{ app_version }}"></script>
+{% else %}
+<script>
+const GROUP_ID={{ group_id|tojson }};
+const palette=['#3457d5','#d47b22','#297a55','#8d55a5','#b23e58','#556f1f','#4367ad','#9c6d22','#137a7b','#75488f'];
+let map;
+function esc(value){return String(value??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
+function addLine(line,color,options={}){if(!Array.isArray(line)||line.length<2)return null;return L.polyline(line,{color,weight:options.weight||7,opacity:options.opacity??.9,dashArray:options.dashArray||null,lineCap:'round',lineJoin:'round'}).addTo(map);}
+async function init(){
+  if(!GROUP_ID){document.getElementById('legend').innerHTML='<div class="loading">Keine Gruppe angegeben.</div>';return;}
+  map=L.map('map',{zoomControl:true,preferCanvas:true});
+  L.tileLayer('/api/map/tiles/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
+  try{
+    const response=await fetch('/api/group-route-map/'+encodeURIComponent(GROUP_ID),{cache:'no-store'});
+    const data=await response.json(); if(!response.ok)throw new Error(data.error||'Karte konnte nicht geladen werden.');
+    document.getElementById('title').textContent=''+(data.group?.name||'Gruppenkarte');
+    document.getElementById('subtitle').textContent=[data.postcode,data.city].filter(Boolean).join(' ')||'Straßenkarte';
+    const focusBounds=[]; const fallbackBounds=[]; const legend=[];
+    (data.routes||[]).forEach((route,index)=>{
+      const color=palette[index%palette.length];
+      const sectionLine=route.sectionLine||[];
+      const streetLines=route.lines||[];
+      if(sectionLine.length){
+        const layer=addLine(sectionLine,color,{weight:9,opacity:.96});
+        layer?.getLatLngs().forEach(p=>focusBounds.push(p));
+        // Vollständige Straße nur als dezenter Kontext: sie beeinflusst den Zoom nicht.
+        streetLines.forEach(line=>{const l=addLine(line,color,{weight:3,opacity:.22,dashArray:'5 7'}); l?.getLatLngs().forEach(p=>fallbackBounds.push(p));});
+      }else{
+        streetLines.forEach(line=>{const l=addLine(line,color,{weight:8,opacity:.9}); l?.getLatLngs().forEach(p=>focusBounds.push(p));});
+      }
+      if(route.start){const p=[route.start.lat,route.start.lon];fallbackBounds.push(L.latLng(...p));L.circleMarker(p,{radius:7,color,weight:3,fillColor:'#fff',fillOpacity:1}).addTo(map).bindTooltip('Start '+esc(route.street));}
+      if(route.end){const p=[route.end.lat,route.end.lon];fallbackBounds.push(L.latLng(...p));L.circleMarker(p,{radius:7,color,weight:3,fillColor:color,fillOpacity:1}).addTo(map).bindTooltip('Ende '+esc(route.street));}
+      if(!streetLines.length && !sectionLine.length && route.center){const p=[route.center.lat,route.center.lon];fallbackBounds.push(L.latLng(...p));L.marker(p).addTo(map).bindTooltip(route.street);}
+      const segmentInfo=(route.segmentCount||0)>1?` · ${route.segmentCount} Straßenabschnitte`:((route.segmentCount||0)===1?' · 1 Straßenabschnitt':'');
+      legend.push(`<div class="route-item"><div class="route-name"><span class="swatch" style="background:${color}"></span>${esc(route.street)}</div>${route.section?`<div class="route-section">Teilstück: ${esc(route.section)}</div>`:''}<div class="route-status">${route.resolved?'auf Karte gefunden':'nur als Text vorhanden'}${segmentInfo}</div></div>`);
+    });
+    document.getElementById('legend').innerHTML=legend.join('')||'<div class="loading">Dieser Gruppe sind keine Straßen zugeordnet.</div>';
+    // Der Kartenausschnitt richtet sich ausschließlich nach den wirklich markierten
+    // Straßen/Teilstücken. Geocoding-Mittelpunkte und Kontext-Linien ziehen den Zoom
+    // nicht mehr unnötig nach außen.
+    const targetBounds=focusBounds.length?focusBounds:fallbackBounds;
+    if(targetBounds.length)map.fitBounds(L.latLngBounds(targetBounds),{padding:[14,14],maxZoom:18});else map.setView([48.34,7.87],13);
+    setTimeout(()=>map.invalidateSize(),150);
+  }catch(err){document.getElementById('legend').innerHTML='<div class="loading">'+esc(err.message||'Karte konnte nicht geladen werden.')+'</div>';if(map)map.setView([48.34,7.87],13);}
+}
+init();
+</script>
+{% endif %}
+</body>
+</html>

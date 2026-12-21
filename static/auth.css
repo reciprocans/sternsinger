@@ -1,0 +1,87 @@
+body {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px 16px;
+}
+.shell {
+  width: min(100%, 840px);
+  margin: auto;
+}
+header,
+.link-row,
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm);
+  flex-wrap: wrap;
+}
+header {
+  margin-bottom: var(--xl);
+}
+.panorama {
+  border-radius: 8px 8px 0 0;
+}
+.card {
+  padding: clamp(22px, 4vw, 40px) clamp(18px, 5vw, 36px);
+  border-radius: 0 0 8px 8px;
+  background: var(--surface);
+  border: var(--rule);
+  border-top: none;
+}
+.card > * {
+  max-width: 400px;
+  margin-inline: auto;
+}
+h1 {
+  font-size: 1.55rem;
+  margin-bottom: var(--lg);
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block: var(--lg);
+}
+form :is(input, button) {
+  min-height: 44px;
+}
+form label:not(:first-child) {
+  margin-top: 7px;
+}
+form button {
+  margin-top: 14px;
+}
+.link-row,
+.back,
+.meta,
+.hint {
+  font-size: var(--small);
+  margin-top: var(--lg);
+}
+.error,
+.msg,
+.err {
+  padding: var(--md) 0;
+}
+.small,
+.meta {
+  color: var(--muted);
+  font-size: var(--caption);
+  margin-top: var(--xl);
+}
+@media (max-width: 540px) {
+  header {
+    margin-bottom: 16px;
+  }
+  .brand {
+    font-size: 1.15rem;
+  }
+  .brand-star {
+    width: 30px;
+  }
+  .theme-toggle {
+    padding: 5px;
+  }
+}

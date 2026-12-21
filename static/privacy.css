@@ -1,0 +1,43 @@
+.wrap {
+  width: min(900px, 100%);
+  background: var(--surface);
+  padding: var(--pad) clamp(20px, 5vw, 64px);
+  margin: auto;
+  line-height: 1.58;
+}
+.top {
+  display: flex;
+  gap: var(--md);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.hero,
+.card,
+.footer {
+  padding: var(--xl) 0;
+  border-top: var(--rule);
+}
+.hero {
+  margin-top: var(--xl);
+}
+h1,
+h2 {
+  margin-bottom: var(--md);
+}
+h2 {
+  font-size: 1.28rem;
+}
+.notice {
+  border-left: 3px solid var(--accent);
+  padding-left: var(--lg);
+  margin-top: var(--lg);
+}
+.meta span {
+  display: block;
+  color: var(--muted);
+}
+.footer {
+  font-size: var(--small);
+  color: var(--muted);
+}

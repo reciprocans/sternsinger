@@ -1,0 +1,836 @@
+{% from '_icons.html' import icon %}
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sternsinger Verwaltung {{ app_version }} – Portainer</title>
+    <link rel="stylesheet" href="/vendor/leaflet.css">
+{% include "_base.html" %}
+    <link rel="stylesheet" href="/static/app.css?v={{ app_version }}">
+</head>
+<body data-role="{{ current_role }}">
+<a class="skip-link" href="#mainContent">Zum Inhalt springen</a>
+<div class="container">
+<nav class="app-nav" aria-label="Hauptnavigation">
+<div class="nav-menu-panel" id="navMenuPanel">
+<div class="nav-head">{% include "_brand.html" %}<button class="quiet nav-collapse-toggle" id="navCollapseToggle" onclick="toggleDesktopNav()" aria-label="Navigation einklappen">{{ icon('panel-left') }}</button><button class="quiet nav-close" onclick="closeNavMenu()" aria-label="Menü schließen">{{ icon('x') }}</button></div>
+<div class="nav-menu-group"><strong>Einsatz</strong>
+<button type="button" class="tab" data-tab="overview-tab" title="Übersicht" onclick="switchTab(event,'overview-tab')">{{ icon('panels-top-left') }}<span class="nav-label">Übersicht</span></button>
+<button type="button" class="tab" data-tab="groups-tab" title="Gruppen & Rollen" onclick="switchTab(event,'groups-tab')">{{ icon('users-round') }}<span class="nav-label">Gruppen & Rollen</span><span class="nav-count" id="navCountGroups">0</span></button>
+<button type="button" class="tab" data-tab="streets-tab" title="Straßen & Routen" onclick="switchTab(event,'streets-tab')">{{ icon('route') }}<span class="nav-label">Straßen & Routen</span><span class="nav-count" id="navCountStreets">0</span></button>
+<button type="button" class="tab" data-tab="houses-tab" id="housesNavTab" title="Hausanmeldungen" onclick="switchTab(event,'houses-tab')">{{ icon('house') }}<span class="nav-label">Hausanmeldungen</span><span class="nav-count" id="navCountHouses">0</span></button>
+</div>
+<div class="nav-menu-group"><strong>Personen</strong>
+<button type="button" class="tab" data-tab="all-persons-tab" title="Alle Personen" onclick="switchTab(event,'all-persons-tab')">{{ icon('contact-round') }}<span class="nav-label">Alle Personen</span><span class="nav-count" id="navCountAllPeople">0</span></button>
+<button type="button" class="tab" data-tab="sternsinger-tab" title="Sternsinger" onclick="switchTab(event,'sternsinger-tab')">{{ icon('star') }}<span class="nav-label">Sternsinger</span><span class="nav-count" id="navCountSternsinger">0</span></button>
+<button type="button" class="tab" data-tab="begleiter-tab" title="Begleiter" onclick="switchTab(event,'begleiter-tab')">{{ icon('footprints') }}<span class="nav-label">Begleiter</span><span class="nav-count" id="navCountBegleiter">0</span></button>
+<button type="button" class="tab" data-tab="mittagessen-tab" title="Mittagessen" onclick="switchTab(event,'mittagessen-tab')">{{ icon('utensils') }}<span class="nav-label">Mittagessen</span><span class="nav-count" id="navCountMittagessen">0</span></button>
+<button type="button" class="tab" data-tab="helpers-tab" title="Helfer" onclick="switchTab(event,'helpers-tab')">{{ icon('hand-helping') }}<span class="nav-label">Helfer</span><span class="nav-count" id="navCountHelfer">0</span></button>
+<button type="button" class="tab" data-tab="new-person-tab" title="Person anlegen" onclick="switchTab(event,'new-person-tab')">{{ icon('user-round-plus') }}<span class="nav-label">Person anlegen</span></button>
+</div>
+<div class="nav-menu-group"><strong>Organisation</strong>
+<button type="button" class="tab" data-tab="print-tab" title="Druckcenter" onclick="switchTab(event,'print-tab')">{{ icon('printer') }}<span class="nav-label">Druckcenter</span></button>
+<button type="button" class="tab" data-tab="donations-tab" title="Spenden zählen" onclick="switchTab(event,'donations-tab')">{{ icon('coins') }}<span class="nav-label">Spenden zählen</span></button>
+<button type="button" class="tab" data-tab="settings-tab" title="Einstellungen" onclick="switchTab(event,'settings-tab')">{{ icon('settings') }}<span class="nav-label">Einstellungen</span></button>
+</div>
+<div class="nav-tail"><a class="tab-link" href="/datenschutz" target="_blank" rel="noopener" title="Datenschutz">{{ icon('shield-check') }}<span class="nav-label">Datenschutz</span></a>
+<a class="tab-link" href="/logout" title="Abmelden">{{ icon('log-out') }}<span class="nav-label">Abmelden</span></a><span class="version">{{ app_version }} · Portainer</span></div>
+</div>
+<div class="menu-dimmer" aria-hidden="true"></div>
+<div class="mobile-bar"><button class="nav-shortcut " data-target="overview-tab" onclick="activateTab('overview-tab')">{{ icon('panels-top-left') }}Übersicht</button><button class="nav-shortcut " data-target="groups-tab" onclick="activateTab('groups-tab')">{{ icon('users-round') }}Gruppen</button><button class="nav-shortcut " data-target="all-persons-tab" onclick="activateTab('all-persons-tab')">{{ icon('contact-round') }}Personen</button><button class="nav-shortcut " data-target="new-person-tab" onclick="activateTab('new-person-tab')">{{ icon('plus') }}Neu</button><button class="nav-shortcut donation-mobile-shortcut" data-target="donations-tab" onclick="activateTab('donations-tab')">{{ icon('coins') }}Spenden</button><button class="nav-shortcut spenden-settings-shortcut" data-target="settings-tab" onclick="activateTab('settings-tab')">{{ icon('settings') }}Konto</button><button id="navMenuTrigger" aria-controls="navMenuPanel" aria-expanded="false" onclick="toggleNavMenu()">{{ icon('menu') }}Menü</button></div>
+</nav>
+<div class="work-area">
+<header class="topline">
+<div class="context"><span class="mobile-star"><svg class="brand-star" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 0l3.6 12.5L34 6l-6.5 10.4L40 20l-12.5 3.6L34 34l-10.4-6.5L20 40l-3.6-12.5L6 34l6.5-10.4L0 20l12.5-3.6L6 6l10.4 6.5Z"/><path fill="var(--surface)" d="m20 12 1.8 6.2L28 20l-6.2 1.8L20 28l-1.8-6.2L12 20l6.2-1.8z"/></svg></span><strong id="actionYear">Sternsinger</strong><span class="trail">{{ icon('chevron-right') }}<span id="currentSectionLabel">Übersicht</span></span></div>
+<div class="utilities"><span id="serverSaveStatus" class="server-status" role="status">Verbinde …</span>{% include "_theme.html" %}
+<button class="quiet account" onclick="openSettings('accountPasswordCard')" title="Konto · {{ role_label }}" aria-label="Mein Konto, {{ current_user }} · {{ role_label }}">{{ icon('user-round') }}<span id="userSessionBadge">{{ current_user }}</span></button>
+
+</div></header>
+<main id="mainContent" class="main-content" tabindex="-1">
+<div class="content-area">
+<section id="overview-tab" class="tab-content">
+<div class="section-heading"><h1>Übersicht</h1><div class="action-date">{{ icon('calendar-days') }}<span id="actionDate"></span></div></div>
+{% include "_scene.html" %}
+<div id="overviewBody" class="overview-grid"></div>
+</section>
+                <div id="new-person-tab" class="tab-content">
+                    <div class="section-heading"><h1>Person anlegen</h1></div>
+<div class="setup-section new-person-card person-create-shell">
+                        <section class="person-form-section">
+                            <div class="person-form-section-head">
+                                
+                                <div><h2 class="subheading">Basisdaten</h2></div>
+                            </div>
+                            <div class="new-person-grid person-form-grid">
+                                <div class="form-group"><label for="inputVorname">Vorname <span class="required-mark">*</span></label><input type="text" id="inputVorname" placeholder="z. B. Max" autocomplete="given-name"></div>
+                                <div class="form-group"><label for="inputNachname">Nachname <span class="required-mark">*</span></label><input type="text" id="inputNachname" placeholder="z. B. Müller" autocomplete="family-name"></div>
+                                <div class="form-group"><label for="inputAdresse">Adresse</label><input type="text" id="inputAdresse" placeholder="Straße und Hausnummer" autocomplete="street-address"></div>
+                                <div class="form-group"><label for="inputTel">Telefonnummer</label><input type="tel" id="inputTel" placeholder="z. B. 01234 567890" autocomplete="tel"></div>
+                                <div class="form-group full"><label for="inputInfo">Zusätzliche Informationen</label><textarea id="inputInfo" placeholder="Optional: Hinweise, Erreichbarkeit oder organisatorische Notizen"></textarea></div>
+                            </div>
+                        </section>
+
+                        <section class="person-form-section">
+                            <div class="person-form-section-head">
+                                
+                                <div><h2 class="subheading">Rollen</h2><p>Eine Person kann mehrere Rollen gleichzeitig übernehmen.</p></div>
+                            </div>
+                            <div class="category-buttons category-picker-modern" id="newPersonCategories">
+                                <button type="button" class="category-btn sternsinger" data-category="sternsinger"><span><strong>Sternsinger</strong><small>Gruppe, Ernährung & Einwilligungen</small></span></button>
+                                <button type="button" class="category-btn begleiter" data-category="begleiter"><span><strong>Begleiter</strong><small>Begleitung einer Gruppe</small></span></button>
+                                <button type="button" class="category-btn mittagessen" data-category="mittagessen"><span><strong>Mittagessen</strong><small>Essensausgabe & Verpflegung</small></span></button>
+                                <button type="button" class="category-btn helfer" data-category="helfer"><span><strong>Helfer</strong><small>Organisation & Aufgaben</small></span></button>
+                            </div>
+                        </section>
+
+                        <section id="newDietFields" class="person-form-section sternsinger-create-details">
+                            <div class="person-form-section-head">
+                                
+                                <div><h2 class="subheading">Sternsinger-Angaben</h2></div>
+                            </div>
+                            <div class="diet-grid person-form-grid">
+                                <div class="form-group"><label for="inputErnaehrung">Ernährung</label><select id="inputErnaehrung"><option value="normal">Keine Besonderheit</option><option value="vegetarisch">Vegetarisch</option><option value="vegan">Vegan</option></select></div>
+                                <div class="form-group"><label for="inputUnvertraeglichkeiten">Unverträglichkeiten / Allergien</label><input type="text" id="inputUnvertraeglichkeiten" placeholder="z. B. Nüsse, Laktose, Gluten"></div>
+                                <div class="form-group"><label for="inputSternsingerNotiz">Sternsinger-Notiz</label><input type="text" id="inputSternsingerNotiz" placeholder="z. B. wird um 13:00 Uhr abgeholt"></div>
+                            </div>
+
+                            <div class="consent-section" id="newConsentFields">
+                                <div class="consent-section-head">
+                                    <div><strong>Einwilligungen & Kontaktwunsch</strong></div>
+                                    <span class="consent-hint">Dokumente können später hochgeladen werden.</span>
+                                </div>
+                                <div class="consent-grid-modern">
+                                    <label class="consent-choice-card" for="inputEinverstaendnis">
+                                        <span class="consent-choice-copy"><span><strong>Einverständnis liegt vor</strong><small>Allgemeine Teilnahme-/Einverständniserklärung wurde erteilt.</small></span></span>
+                                        <span class="consent-control"><span class="consent-state" id="newConsentState">Nein</span><input type="checkbox" id="inputEinverstaendnis" onchange="updateNewConsentUi()"><span class="switch-ui" aria-hidden="true"></span></span>
+                                    </label>
+                                    <label class="consent-choice-card" for="inputFotoEinverstaendnis">
+                                        <span class="consent-choice-copy"><span><strong>Foto-Erlaubnis liegt vor</strong><small>Fotoaufnahmen und die vereinbarte Nutzung sind freigegeben.</small></span></span>
+                                        <span class="consent-control"><span class="consent-state" id="newPhotoConsentState">Nein</span><input type="checkbox" id="inputFotoEinverstaendnis" onchange="updateNewConsentUi()"><span class="switch-ui" aria-hidden="true"></span></span>
+                                    </label>
+                                    <label class="consent-choice-card" for="inputInfoNaechsteAktion">
+                                        <span class="consent-choice-copy"><span><strong>Beim nächsten Mal informieren</strong><small>Die Person bzw. Familie möchte für die nächste Sternsingeraktion wieder Post oder eine Information erhalten.</small></span></span>
+                                        <span class="consent-control"><span class="consent-state" id="newNextActionInfoState">Nein</span><input type="checkbox" id="inputInfoNaechsteAktion" onchange="updateNewConsentUi()"><span class="switch-ui" aria-hidden="true"></span></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </section>
+
+                        <div class="person-form-actions">
+                            <div class="person-form-actions-copy"><span>Pflichtfelder sind mit * gekennzeichnet.</span></div>
+                            <div class="button-group">
+                                <button type="button" class="btn btn-secondary" onclick="clearForm()">Zurücksetzen</button>
+                                <button type="button" class="btn btn-primary person-submit" onclick="addPerson()"><span>Person anlegen</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="all-persons-tab" class="tab-content">
+                    <div class="section-heading">
+                        <h1>Alle Personen</h1><div class="actions"><button type="button" class="btn" onclick="exportPersonsCSV()">{{ icon('download') }}CSV</button>
+                        <button type="button" class="btn btn-primary btn-compact" onclick="focusNewPerson('sternsinger')">{{ icon('plus') }}Neue Person</button></div>
+                    </div>
+                    <div class="filter-section compact-filter">
+                        <input type="text" id="searchPersons" class="search-box" placeholder="Name, Telefon oder Adresse" oninput="updateAllDataTable()">
+                        <select id="filterCategory" aria-label="Rolle" onchange="updateAllDataTable()"><option value="">Alle Rollen</option><option value="sternsinger">Sternsinger</option><option value="begleiter">Begleiter</option><option value="mittagessen">Mittagessen</option><option value="helfer">Helfer</option></select>
+                        <select id="filterStatus" aria-label="Gruppenzuordnung" onchange="updateAllDataTable()"><option value="">Alle Zuordnungen</option><option value="group-ready">Für Gruppen verfügbar</option><option value="assigned">Zugewiesen</option><option value="unassigned">Nicht zugewiesen</option></select>
+                    </div>
+                    
+                    <div class="table-tools"><span id="personResult" role="status"></span><label>Sortieren nach <select id="mobileSort" onchange="changeSortTable(this.value)"><option value="nachname">Nachname</option><option value="vorname">Vorname</option><option value="category">Rollen</option><option value="groupId">Gruppe</option></select></label><button aria-label="Sortierrichtung ändern" onclick="changeSortTable(sortOrder.allDataTable)">{{ icon('arrow-up-down') }}</button></div><div id="allDataTable" class="table-card"></div>
+                </div>
+<div id="groups-tab" class="tab-content">
+<div class="section-heading"><h1>Gruppen & Rollen</h1><div class="actions">
+<button class="btn" onclick="printGroups()">{{ icon('printer') }}Drucken</button>
+<button class="btn btn-primary" onclick="addGroup()">{{ icon('plus') }}Gruppe anlegen</button></div></div>
+<div class="person-stats" id="statsContainer"></div>
+<div class="filter-section">
+<input type="search" class="search-box" id="searchGroups" aria-label="Gruppe, Person, Straße, Ort" placeholder="Gruppe, Person, Straße, Ort">
+<select id="filterGroups" aria-label="Gruppenstatus" onchange="filterGroups()"><option value="">Alle Gruppen</option><option value="complete">Vollständig</option><option value="incomplete">Unvollständig</option><option value="route">Ohne Straßen</option></select>
+<button class="collapse-btn" onclick="toggleAllGroups(this)">Alle einklappen</button>
+<button id="peopleToggle" aria-expanded="false" aria-controls="personSidebar" onclick="togglePeoplePanel()">{{ icon('users-round') }}Personenliste</button>
+</div>
+<div class="group-workspace"><div class="sidebar" id="personSidebar"><div class="sidebar-section"><h2 class="subheading">Personenliste</h2><div class="person-sort">                        <label for="dataListSort">Sortieren:</label>
+                        <select id="dataListSort" onchange="changeSortDataList(this.value)">
+                            <option value="vorname">Vorname</option>
+                            <option value="nachname">Nachname</option>
+                            <option value="category">Rollen</option>
+                            <option value="groupId">Status</option>
+                        </select>
+                        <button type="button" class="btn btn-secondary btn-small btn-compact" onclick="toggleSortDirectionDataList()" title="Sortierrichtung ändern">{{ icon('arrow-up-down') }}</button>
+                    </div>
+                    <input type="text" id="searchDataList" class="search-box" placeholder="Personenliste filtern...">
+                    <div id="dataList" class="data-list">
+                        <p>Noch keine Personen hinzugefügt</p>
+                    </div>
+                </div>
+            </div>
+
+<div><div id="groupsContainer" class="groups-grid"></div><p class="schedule-empty" id="groupEmpty" hidden>Keine passenden Gruppen gefunden.</p></div></div></div>
+
+<div id="helpers-tab" class="tab-content">
+                    <div class="section-heading">
+                        <div><h1>Helfer</h1></div>
+                        <button type="button" class="btn btn-primary btn-compact" onclick="focusNewPerson('helfer')">{{ icon('plus') }}Helfer anlegen</button>
+                    </div>
+                    <div id="helferStats" class="person-stats"></div>
+                    <div class="filter-section compact-filter">
+                        <select id="helperFilter" aria-label="Einsatzstatus" onchange="renderHelpers()"><option value="">Alle Helfer</option><option value="open">Ohne Einsatz</option><option value="planned">Mit Einsatz</option></select>
+                        <input type="text" id="searchHelfer" class="search-box" placeholder="Helfer suchen…" oninput="renderHelpers()">
+                    </div>
+                    <div id="helperPeopleTable" class="table-card helper-people-card"></div>
+                    <div class="setup-section helper-planner">
+                        <div class="helper-planner-heading">
+                            <h2 class="subheading">Helfereinsatz zuweisen</h2>
+                            <button type="button" class="btn btn-secondary btn-small" id="helperCatalogToggle" aria-controls="helperCatalogPanel" aria-expanded="false" onclick="toggleHelperCatalog()">{{ icon('settings') }}Aufgaben verwalten</button>
+                        </div>
+                        <div class="helper-assignment-grid">
+                            <div class="form-group">
+                                <label for="helperAssignPerson">Helfer</label>
+                                <select id="helperAssignPerson"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="helperAssignTask">Aufgabe</label>
+                                <select id="helperAssignTask" onchange="toggleGlobalOtherTask()"></select>
+                            </div>
+                            <div class="form-group" id="helperOtherWrap">
+                                <label for="helperAssignOther">Andere Aufgabe</label>
+                                <input type="text" id="helperAssignOther" placeholder="Aufgabe eingeben">
+                            </div>
+                            <div class="form-group">
+                                <label for="helperAssignDetail">Präzisierung / Details <span>(optional)</span></label>
+                                <input type="text" id="helperAssignDetail" placeholder="z. B. Tische im Pfarrsaal aufbauen">
+                            </div>
+                            <div class="form-group">
+                                <label for="helperAssignDate">Datum</label>
+                                <input type="date" id="helperAssignDate">
+                            </div>
+                            <div class="form-group">
+                                <label for="helperAssignFrom">Von</label>
+                                <input type="time" id="helperAssignFrom">
+                            </div>
+                            <div class="form-group">
+                                <label for="helperAssignTo">Bis (optional)</label>
+                                <input type="time" id="helperAssignTo">
+                            </div>
+                            <button type="button" class="btn btn-success" onclick="addHelperAssignment()">Einsatz hinzufügen</button>
+                        </div>
+                        <section id="helperCatalogPanel" class="helper-catalog-panel" hidden aria-labelledby="helperCatalogTitle">
+                            <h4 id="helperCatalogTitle">Aufgaben verwalten</h4>
+                            <p class="settings-help">Lege wiederkehrende Aufgaben für das Dropdown an. Entfernen löscht nur die Vorlage, keine bereits geplanten Einsätze. „Sonstiges“ bleibt für individuelle Aufgaben verfügbar.</p>
+                            <div class="helper-catalog-add">
+                                <div class="form-group"><label for="helperCatalogName">Neue Aufgabe</label><input id="helperCatalogName" type="text" maxlength="120" placeholder="z. B. Material vorbereiten" onkeydown="if(event.key==='Enter'){event.preventDefault();addHelperCatalogTask();}"></div>
+                                <button type="button" class="btn" onclick="addHelperCatalogTask()">{{ icon('plus') }}Hinzufügen</button>
+                            </div>
+                            <div id="helperCatalogList" class="helper-catalog-list"></div>
+                        </section>
+                    </div>
+                    <div class="export-controls">
+                        <button class="btn btn-success" onclick="printHelpersByTask()">{{ icon('printer') }}Einsatzplan drucken</button>
+                    </div>
+                    <h2 class="subheading">Einsatzplan</h2>
+                    <div id="helpersTable"></div>
+                </div>
+
+                <div id="sternsinger-tab" class="tab-content">
+                    <div class="section-heading">
+                        <div><h1>Sternsinger</h1></div>
+                        <button type="button" class="btn btn-primary btn-compact" onclick="focusNewPerson('sternsinger')">{{ icon('plus') }}Sternsinger anlegen</button>
+                    </div>
+                    <div id="sternsingerStats" class="person-stats"></div>
+                    <div class="filter-section compact-filter">
+                        <input type="text" id="searchSternsinger" class="search-box" placeholder="Sternsinger suchen…" oninput="renderPersonCategory('sternsinger')">
+                        <select id="statusSternsinger" aria-label="Gruppenzuordnung" onchange="renderPersonCategory('sternsinger')">
+                            <option value="">Alle Zuordnungen</option><option value="assigned">Zugewiesen</option><option value="unassigned">Nicht zugewiesen</option>
+                        </select>
+                        <select id="consentFilter" aria-label="Einverständnis" onchange="renderPersonCategory('sternsinger')"><option value="">Alle Erklärungen</option><option value="missing">Einverständnis fehlt</option><option value="granted">Einverständnis liegt vor</option></select>
+                        <select id="photoFilter" aria-label="Fotoerlaubnis" onchange="renderPersonCategory('sternsinger')">
+                            <option value="">Alle Fotoangaben</option>
+                            <option value="missing">Ohne Fotoerlaubnis</option>
+                            <option value="granted">Mit Fotoerlaubnis</option>
+                        </select>
+                    </div>
+                    <div id="sternsingerTable" class="table-card"></div>
+                </div>
+
+                <div id="begleiter-tab" class="tab-content">
+                    <div class="section-heading">
+                        <div><h1>Begleiter</h1></div>
+                        <button type="button" class="btn btn-primary btn-compact" onclick="focusNewPerson('begleiter')">{{ icon('plus') }}Begleiter anlegen</button>
+                    </div>
+                    <div id="begleiterStats" class="person-stats"></div>
+                    <div class="filter-section compact-filter">
+                        <input type="text" id="searchBegleiter" class="search-box" placeholder="Begleiter suchen…" oninput="renderPersonCategory('begleiter')">
+                        <select id="statusBegleiter" aria-label="Gruppenzuordnung" onchange="renderPersonCategory('begleiter')">
+                            <option value="">Alle Zuordnungen</option><option value="assigned">Zugewiesen</option><option value="unassigned">Nicht zugewiesen</option>
+                        </select>
+                    </div>
+                    <div id="begleiterTable" class="table-card"></div>
+                </div>
+
+                <div id="mittagessen-tab" class="tab-content">
+                    <div class="section-heading">
+                        <div><h1>Mittagessen</h1></div>
+                        <button type="button" class="btn btn-primary btn-compact" onclick="focusNewPerson('mittagessen')">{{ icon('plus') }}Anbieter anlegen</button>
+                    </div>
+                    <div id="mittagessenStats" class="person-stats"></div>
+                    <div class="filter-section compact-filter">
+                        <input type="text" id="searchMittagessen" class="search-box" placeholder="Mittagessen-Anbieter suchen…" oninput="renderPersonCategory('mittagessen')">
+                        <select id="statusMittagessen" aria-label="Gruppenzuordnung" onchange="renderPersonCategory('mittagessen')">
+                            <option value="">Alle Zuordnungen</option><option value="assigned">Zugewiesen</option><option value="unassigned">Nicht zugewiesen</option>
+                        </select>
+                    </div>
+                    <div id="mittagessenTable" class="table-card"></div>
+                    <div class="food-summary">
+                        <h2 class="subheading">Essenshinweise der Sternsinger nach Gruppe</h2>
+                        <div id="mealRequirements"></div>
+                    </div>
+                </div>
+
+                <div id="streets-tab" class="tab-content">
+                    <div class="section-heading">
+                        <div><h1>Straßen & Routen</h1></div>
+                        <div class="street-settings-jump"><a class="btn btn-secondary btn-compact" href="/gesamtkarte" target="_blank" rel="noopener">{{ icon('map') }}Gesamtkarte öffnen</a><button type="button" class="btn btn-secondary btn-compact" onclick="openStreetSettings()">Straßendaten laden</button></div>
+                    </div>
+                    <div class="setup-section street-assignment-card">
+                        <h2 class="subheading">Straße einer Gruppe zuordnen</h2>
+                        <div class="street-assignment-grid">
+                            <div class="form-group"><label for="streetAssignGroup">Gruppe</label><select id="streetAssignGroup"></select></div>
+                            <div class="form-group"><label for="streetAssignStreet">Straße</label><select id="streetAssignStreet"></select></div>
+                            <div class="form-group street-section-input"><label for="streetAssignSection">Teilstück / Bereich (optional)</label><input type="text" id="streetAssignSection" placeholder="z. B. Hausnr. 1–35, ab Rathaus bis Kirche"></div>
+                            <button type="button" class="btn btn-primary" onclick="addStreetAssignment()">Zuordnen</button>
+                        </div>
+                        <div class="info-box">Die verfügbaren Straßen werden unter <strong>Einstellungen → Straßen</strong> gepflegt.</div>
+                    </div>
+                    <div class="filter-section compact-filter">
+                        <input type="text" id="searchStreetAssignments" class="search-box" placeholder="Straße, Teilstück oder Gruppe suchen…" oninput="renderStreetAssignments()">
+                    </div>
+                    <div id="streetAssignmentTable" class="table-card"></div>
+                </div>
+
+                <div id="houses-tab" class="tab-content">
+                    <div class="section-heading">
+                        <div><h1>Hausanmeldungen</h1></div>
+                    </div>
+                    <div class="house-subnav" role="group" aria-label="Hausanmeldungen">
+                        <button type="button" class="active" data-house-panel="house-form-panel" onclick="switchHousePanel('house-form-panel', this)">Anmeldung</button>
+                        <button type="button" data-house-panel="house-list-panel" onclick="switchHousePanel('house-list-panel', this)">Liste</button>
+                        <button type="button" data-house-panel="house-map-panel" onclick="switchHousePanel('house-map-panel', this)">{{ icon('map') }}Karte</button>
+                    </div>
+
+                    <div id="house-form-panel" class="house-panel active">
+                        <div class="setup-section house-form-card">
+                            <h2 class="subheading" id="houseFormTitle">Neue Hausanmeldung</h2>
+                            <div class="house-form-grid">
+                                <div class="form-group"><label for="houseVorname">Vorname *</label><input id="houseVorname" type="text" autocomplete="given-name"></div>
+                                <div class="form-group"><label for="houseNachname">Nachname *</label><input id="houseNachname" type="text" autocomplete="family-name"></div>
+                                <div class="form-group full"><label for="houseStrasse">Straße + Hausnummer *</label><input id="houseStrasse" type="text" placeholder="z. B. Hauptstraße 12" autocomplete="street-address"></div>
+                                <div class="form-group"><label for="housePlz">PLZ *</label><input id="housePlz" type="text" inputmode="numeric" maxlength="10" placeholder="z. B. 77933" onblur="lookupHouseCity()"></div>
+                                <div class="form-group"><label for="houseStadt">Ort *</label><input id="houseStadt" type="text" placeholder="z. B. Lahr"></div>
+                                <div class="form-group"><label for="houseTelefon">Telefon</label><input id="houseTelefon" type="tel" autocomplete="tel"></div>
+                                <div class="form-group full"><label for="houseInfos">Informationen</label><textarea id="houseInfos" placeholder="z. B. gewünschte Uhrzeit, Klingelschild, Hinweise"></textarea></div>
+                            </div>
+                            <div class="button-group">
+                                <button type="button" class="btn btn-primary" id="houseSaveBtn" onclick="saveHouseRegistration()">Speichern</button>
+                                <button type="button" class="btn btn-muted" onclick="resetHouseForm()">Zurücksetzen</button>
+                            </div>
+                            <div id="houseGeoStatus" class="street-lookup-status"></div>
+                        </div>
+                    </div>
+
+                    <div id="house-list-panel" class="house-panel">
+                        <div class="house-actions">
+                            <input id="houseSearch" class="search-box" type="text" placeholder="Name, Straße, Ort oder Telefon" oninput="renderHouseRegistrations()">
+                            <button type="button" class="btn" onclick="exportHouseCSV()">{{ icon('download') }}CSV</button>
+                            <button type="button" class="btn" onclick="document.getElementById('houseCsvFile').click()">{{ icon('upload') }}CSV importieren</button>
+                            <button type="button" class="btn" onclick="document.getElementById('houseLegacyFile').click()">{{ icon('upload') }}Backup importieren</button>
+                            <button type="button" class="btn btn-secondary btn-compact" onclick="printHouseRegistrations()">{{ icon('printer') }}Drucken</button>
+                            <input type="file" id="houseCsvFile" hidden accept=".csv,text/csv" onchange="importHouseCSV(event)">
+                            <input type="file" id="houseLegacyFile" hidden accept=".json,application/json" onchange="importLegacyHouseBackup(event)">
+                        </div>
+                        <div id="houseListMeta" class="house-list-meta"></div>
+                        <div id="houseList" class="table-card"></div>
+                    </div>
+
+                    <div id="house-map-panel" class="house-panel">
+                        <div class="info-box">Die Karte zeigt alle Hausanmeldungen, für die eine Adresse geocodiert werden konnte. Kartendaten © OpenStreetMap-Mitwirkende.</div>
+                        <div id="houseMap" class="house-map"></div>
+                    </div>
+                </div>
+
+                <div id="print-tab" class="tab-content">
+                    <div class="section-heading">
+                        <div><h1>Druckcenter</h1></div>
+                    </div>
+                    <div class="print-grid">
+                        <div class="print-card"><h2 class="subheading">Gruppen-Einsatzblätter</h2><p>DIN A4 quer pro Gruppe mit Rollen, Kontakten, Fotohinweisen, Ernährung, Allergien, Straßen, Treffpunkten und Terminen.</p><button type="button" class="btn btn-success btn-compact" onclick="printGroups()">Einsatzblätter drucken</button></div>
+                        <div class="print-card" id="printHouseCard"><h2 class="subheading">Hausanmeldungen nach Gruppen</h2><p>Besuchsanmeldungen gruppiert nach Sternsinger-Gruppe als eigene Liste.</p><button type="button" class="btn btn-success btn-compact" onclick="printHouseRegistrationsByGroup()">Hauslisten drucken</button></div>
+                    </div>
+                    <div class="print-card"><h2 class="subheading">Fehlende Einverständniserklärungen</h2><p id="missingConsentPrintCount" aria-live="polite">Nur Sternsinger ohne bestätigtes Einverständnis.</p><p>Ein Word-Dokument mit Name, Adresse (falls vorhanden) und Aktionsjahr. Einwilligungsfelder und Unterschriften bleiben frei.</p><button id="missingConsentExportButton" type="button" class="btn btn-secondary btn-compact" onclick="exportMissingConsent()">Fehlende Erklärungen (.docx)</button></div>
+                    <div class="setup-section helper-print-section">
+                        <div class="section-heading"><div><h2 class="subheading">Helfereinsätze</h2></div></div>
+                        <div class="print-grid">
+                            <div class="print-card"><h2 class="subheading">Einsatzplan</h2><p>Alle Einsätze nach Tagen. Jeder Einsatztag beginnt auf einer eigenen Seite.</p><button type="button" class="btn btn-secondary btn-compact" onclick="printHelpersByTask()">Einsatzplan drucken</button></div>
+                            <div class="print-card"><h2 class="subheading">Alle Helfer</h2><p>Reine Helferliste mit Kontaktdaten und Hinweisen – ohne Tätigkeiten.</p><button type="button" class="btn btn-secondary btn-compact" onclick="printHelpersSimple()">Helferliste drucken</button></div>
+                            <div class="print-card"><h2 class="subheading">Helfer mit Tätigkeiten</h2><p>Jeder Einsatz steht in einer eigenen Zeile; Name und Telefon erscheinen pro Helfer nur einmal.</p><button type="button" class="btn btn-secondary btn-compact" onclick="printHelpersWithTasksRows()">Helfer + Tätigkeiten drucken</button></div>
+                            <div class="print-card"><h2 class="subheading">Persönlicher Einsatzplan</h2><p>Alle Einsatztage einer Person papiersparend untereinander – Seitenumbruch nur wenn wirklich nötig.</p><div class="helper-print-person"><select id="helperPrintPersonSelect" aria-label="Helfer auswählen"></select><button type="button" class="btn btn-secondary btn-compact" onclick="printSingleHelperSchedule()">Einzelplan drucken</button></div></div>
+                        </div>
+                    </div>
+
+                    <div class="setup-section">
+                        <div class="section-heading"><div><h2 class="subheading">Personenlisten</h2></div><button type="button" class="btn btn-secondary btn-compact" onclick="exportMailMergeExcel()">{{ icon('file-spreadsheet') }}Excel für Serienbriefe</button></div>
+                        <div class="print-grid">
+                            <div class="print-card"><h2 class="subheading">Sternsinger</h2><p>Mit Gruppe, Kontaktdaten, Ernährung, Allergien sowie Einverständnis und Foto-Freigabe.</p><button type="button" class="btn btn-secondary btn-compact" onclick="printCategoryList('sternsinger')">Sternsinger drucken</button></div>
+                            <div class="print-card"><h2 class="subheading">Begleiter</h2><p>Begleiter mit Gruppenzuordnung, Adresse, Telefon und Hinweisen.</p><button type="button" class="btn btn-secondary btn-compact" onclick="printCategoryList('begleiter')">Begleiter drucken</button></div>
+                            <div class="print-card"><h2 class="subheading">Mittagessen</h2><p>Mittagessen-Personen mit Gruppenzuordnung und Kontaktdaten.</p><button type="button" class="btn btn-secondary btn-compact" onclick="printCategoryList('mittagessen')">Mittagessen drucken</button></div>
+                            <div class="print-card"><h2 class="subheading">Alle Personen</h2><p>Gesamtliste aller erfassten Personen mit Rollen und Zuordnung.</p><button type="button" class="btn btn-secondary btn-compact" onclick="printCategoryList('all')">Alle Personen drucken</button></div>
+                        </div>
+                    </div>
+                    <div id="printHouseAssignmentSection" class="setup-section">
+                        <h2 class="subheading">Hausanmeldungen den Gruppen zuweisen</h2>
+                        <p class="settings-help">Die Zuordnung wird beim Gruppendruck als zusätzliche Hausliste verwendet.</p>
+                        <div class="filter-section compact-filter"><select id="houseAssignmentFilter" aria-label="Zuordnung" onchange="renderHousePrintAssignments()"><option value="">Alle Häuser</option><option value="open">Ohne Gruppe</option></select><input type="text" id="houseAssignSearch" class="search-box" placeholder="Hausanmeldung suchen…" oninput="renderHousePrintAssignments()"></div>
+                        <div id="housePrintAssignments" class="table-card house-assign-table"></div>
+                    </div>
+                </div>
+
+                <div id="donations-tab" class="tab-content">
+                    <div class="section-heading">
+                        <div><h1>Spenden</h1></div>
+                        <button type="button" class="btn" onclick="openDonationLiveDisplay()">{{ icon('monitor') }}Liveanzeige öffnen</button>
+                    </div>
+
+                    <div id="donationSetupGate" class="setup-section donation-gate">
+                        
+                        <div>
+                            <h2 class="subheading">Spendenerfassung starten</h2>
+                            <p class="settings-help">Bevor Geldbeträge eingegeben werden können, müssen Datum und beide Prüfer festgelegt werden.</p>
+                        </div>
+                        <div class="settings-grid">
+                            <div class="form-group full"><label for="donationDate">Datum *</label><input type="date" id="donationDate"></div>
+                            <div class="form-group"><label for="donationAuditor1">Prüfer 1 *</label><input type="text" id="donationAuditor1" placeholder="Name"></div>
+                            <div class="form-group"><label for="donationAuditor2">Prüfer 2 *</label><input type="text" id="donationAuditor2" placeholder="Name"></div>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="startDonationSession()">Spendenerfassung starten</button>
+                    </div>
+
+                    <div id="donationActiveArea">
+                        <div id="donationLockBanner" class="donation-lock-banner"></div>
+                        <div class="setup-section donation-head-card">
+                            <div id="donationHeaderSummary" class="donation-header-summary"></div>
+                            <div class="donation-actions">
+<button type="button" class="btn btn-secondary btn-compact donation-edit-control" onclick="editDonationHeader()">Datum & Prüfer ändern</button>
+<button type="button" class="btn btn-danger btn-compact donation-edit-control" id="donationFinalizeBtn" onclick="finalizeDonations()">Zählung abschließen</button>
+<button type="button" class="btn btn-secondary btn-compact" id="donationUnlockBtn" onclick="openDonationUnlockModal()">Bearbeitung entsperren</button>
+<button type="button" class="btn btn-secondary btn-compact" id="donationRelockBtn" onclick="relockDonations()">Wieder sperren</button>
+</div>
+<details class="donation-tools"><summary>Drucken, Daten und Zurücksetzen</summary>
+<div class="button-group"><button type="button" class="btn" onclick="printAllDonations()">{{ icon('printer') }}Alle Gruppen drucken</button>
+<button type="button" class="btn btn-secondary" onclick="exportDonationsCsv()">{{ icon('download') }}CSV exportieren</button>
+<button type="button" class="btn btn-secondary btn-compact donation-edit-control" onclick="document.getElementById('legacyDonationImport').click()">{{ icon('upload') }}Altes Spenden-Backup importieren</button>
+<button type="button" class="btn btn-danger" onclick="openDonationResetModal()">Spenden komplett zurücksetzen</button>
+<input type="file" id="legacyDonationImport" hidden accept=".json" onchange="importLegacyDonationBackup(event)">
+</div></details>
+</div>
+<div id="donationSummary" class="donation-summary"></div>
+                        <div id="donationGroupTabs" class="donation-group-tabs"></div>
+                        <div id="donationGroupEditor"></div>
+                        <div class="setup-section">
+                            <h2 class="subheading">Übersicht</h2>
+                            <div id="donationChart"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="settings-tab" class="tab-content">
+                    <div class="section-heading">
+                        <div><h1>Einstellungen</h1></div>
+                    </div>
+                    <select id="settingsPicker" aria-label="Einstellungsbereich" onchange="showSettingsPanel(this.value)"></select>
+                    <nav class="settings-jumpbar" aria-label="Einstellungsbereiche"></nav>
+<div class="settings-layout">
+                        <div class="setup-section settings-card" id="actionLifecycleCard">
+                            
+                            <h2 class="subheading">Sternsinger-Aktion</h2>
+                            <p class="settings-help">Jeder 6. Januar ist eine eigene Aktion. Beim Abschluss wird der komplette Stand unveränderlich als Jahresarchiv gesichert und anschließend eine neue Aktion vorbereitet.</p>
+                            <div class="action-status-card" id="actionStatusCard"></div>
+                            <button type="button" class="btn" id="actionRolloverButton" onclick="openActionRolloverModal()">Aktion abschließen & neue starten</button><div class="settings-help" id="actionRolloverRoleHint">Der vollständige Jahresabschluss ist dem Superadmin vorbehalten, weil dabei auch die Spendendaten des alten Jahres archiviert und für die neue Aktion zurückgesetzt werden.</div>
+                            <div class="info-box">Du entscheidest beim Abschluss, welche Personengruppen in die neue Aktion übernommen werden. Jahresbezogene Zuordnungen und Einwilligungen werden dabei zurückgesetzt.</div>
+                        </div>
+
+                        <div id="centralSettingsCard" class="setup-section settings-card">
+                            <h2 class="subheading">Zentrale Angaben</h2>
+                            <div class="form-group"><label for="settingsKirche">Name der Kirche</label><input type="text" id="settingsKirche" placeholder="z. B. St. Peter und Paul Sulz"></div>
+                            <div class="settings-grid">
+                                <div class="form-group"><label for="settingsKleiderDatum">Kleiderausgabe – Datum</label><input type="date" id="settingsKleiderDatum"></div>
+                                <div class="form-group"><label for="settingsKleiderZeit">Kleiderausgabe – Startzeit</label><input type="time" id="settingsKleiderZeit"></div>
+                                <div class="form-group full">
+                                    <label for="settingsKleiderAbstand">Abstand zwischen den Gruppen in Minuten</label>
+                                    <input type="number" id="settingsKleiderAbstand" min="0" step="1" value="0" aria-describedby="settingsKleiderAbstandHelp">
+                                    <p class="settings-help" id="settingsKleiderAbstandHelp">Bei 0 Minuten kommen alle Gruppen gleichzeitig.</p>
+                                </div>
+                                <div class="form-group"><label for="settingsGdDatum">Gottesdienst – Datum</label><input type="date" id="settingsGdDatum"></div>
+                                <div class="form-group"><label for="settingsGdZeit">Gottesdienst – Uhrzeit</label><input type="time" id="settingsGdZeit"></div>
+                            </div>
+                            <div class="feature-toggle">
+                                <div><strong>Hausanmeldungen aktivieren</strong><div class="settings-help">Blendet den Bereich Hausanmeldungen ein oder aus. Vorhandene Daten bleiben beim Deaktivieren erhalten.</div></div>
+                                <input type="checkbox" id="settingsHouseEnabled" checked aria-label="Hausanmeldungen aktivieren">
+                            </div>
+                            <button type="button" class="btn btn-primary" onclick="applyGlobalSettings()">Speichern & auf alle Gruppen anwenden</button>
+                            <div class="info-box">Beim Anwenden werden individuelle Gruppentermine ersetzt. Neue Gruppen übernehmen diese Termine automatisch.</div>
+                        </div>
+
+                        <div class="setup-section settings-card" id="meetingPointCard">
+                            <h2 class="subheading">Treffpunkte</h2>
+                            <p class="settings-help">Die zugewiesenen Gruppen sehen Ort und Uhrzeit unter den Straßen auf ihrem Einsatzblatt. Du kannst die Gruppen auch später auswählen.</p>
+                            <form id="meetingPointForm" onsubmit="saveMeetingPoint(event)">
+                                <div class="meeting-fields">
+                                    <div class="form-group">
+                                        <label for="meetingPlace">Ort oder Adresse</label>
+                                        <input type="text" id="meetingPlace" required placeholder="z. B. Seniorenheim, Haupteingang" oninput="this.setCustomValidity('')">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="meetingTime">Uhrzeit</label>
+                                        <input type="time" id="meetingTime" required step="60" onchange="document.getElementById('meetingPlace').setCustomValidity('')">
+                                    </div>
+                                </div>
+                                <fieldset>
+                                    <legend>Gruppen zuweisen</legend>
+                                    <div class="meeting-choices" id="meetingGroups"></div>
+                                </fieldset>
+                                <div class="inline-actions">
+                                    <button type="submit" class="btn btn-primary" id="meetingSave">Treffpunkt hinzufügen</button>
+                                    <button type="button" class="btn btn-secondary" id="meetingCancel" hidden onclick="editMeetingPoint()">Abbrechen</button>
+                                </div>
+                            </form>
+                            <div id="meetingList"></div>
+                        </div>
+
+                        <div id="streetSettingsCard" class="setup-section settings-card">
+                            <h2 class="subheading">Straßen-Stammdaten</h2>
+                            <p class="settings-help">Straßen manuell anlegen oder über OpenStreetMap anhand von PLZ und Ort laden.</p>
+                            <div class="street-lookup-grid">
+                                <div class="form-group"><label for="settingsStreetPostcode">PLZ</label><input type="text" id="settingsStreetPostcode" placeholder="z. B. 77933" inputmode="numeric"></div>
+                                <div class="form-group"><label for="settingsStreetCity">Ort / Ortsteil</label><input type="text" id="settingsStreetCity" placeholder="z. B. Sulz"></div>
+                            </div>
+                            <div class="street-radius-row">
+                                <div class="form-group"><label for="streetSearchRadius">Suchradius</label><input type="range" id="streetSearchRadius" min="500" max="3000" step="100" value="1400" oninput="document.getElementById('streetSearchRadiusValue').textContent=this.value+' m'"><div class="settings-help">Kleiner = weniger Treffer, größer = mehr Treffer. Für einen Ortsteil sind 1000–1800 m meist sinnvoll.</div></div>
+                                <div class="form-group"><label>Aktuell</label><div id="streetSearchRadiusValue">1400 m</div></div>
+                            </div>
+                            <button type="button" class="btn btn-primary street-load-cta" id="streetLookupButton" onclick="lookupStreetsFromOSM()">Straßen suchen</button>
+                            <div id="streetLookupStatus" class="street-lookup-status"></div>
+                            <div id="streetLookupPreview" class="street-preview">
+                                <div class="street-preview-toolbar">
+                                    <input type="text" id="streetPreviewFilter" class="search-box street-preview-filter" placeholder="Treffer filtern…" oninput="renderStreetLookupPreview()">
+                                    <button type="button" class="btn btn-secondary btn-small btn-compact" onclick="setStreetPreviewSelection(true)">Alle markieren</button>
+                                    <button type="button" class="btn btn-secondary btn-small btn-compact" onclick="setStreetPreviewSelection(false)">Keine</button>
+                                    <button type="button" class="btn btn-small" onclick="importSelectedStreetResults()">Ausgewählte übernehmen</button>
+                                </div>
+                                <div id="streetLookupPreviewList" class="street-preview-list"></div>
+                            </div>
+                            <div class="street-manual-row">
+                                <div class="form-group"><label for="manualStreetName">Straße manuell ergänzen</label><input type="text" id="manualStreetName" placeholder="Straßenname"></div>
+                                <button type="button" class="btn btn-secondary" onclick="addManualStreet()">{{ icon('plus') }}Straße hinzufügen</button>
+                            </div>
+                            <div class="street-master-toolbar">
+                                <button type="button" class="btn btn-secondary btn-small btn-compact" onclick="setStreetMasterSelection(true)">Alle markieren</button>
+                                <button type="button" class="btn btn-secondary btn-small btn-compact" onclick="setStreetMasterSelection(false)">Keine</button>
+                                <button type="button" class="btn btn-danger btn-small btn-compact" onclick="deleteSelectedStreetMasters()">Markierte löschen</button>
+                            </div>
+                            <div id="streetMasterList" class="street-master-list"></div>
+                            <div class="info-box">Der Online-Abruf nutzt OpenStreetMap/Nominatim und Overpass. Falls Overpass nicht erreichbar ist, wird automatisch die OpenStreetMap-Karten-API als Fallback versucht. Die Treffer sollten kurz geprüft werden. Manuelle Ergänzungen sind jederzeit möglich. Kartendaten © OpenStreetMap-Mitwirkende.</div>
+                        </div>
+
+                        <div class="setup-section settings-card" id="accountPasswordCard">
+                            
+                            <h2 class="subheading">Konto & Passwort</h2>
+                            <p class="settings-help">Hinterlege eine E-Mail-Adresse für „Passwort vergessen?“ und ändere bei Bedarf dein Passwort.</p>
+                            <div class="account-settings-grid">
+                                <div class="account-email-panel">
+                                    <div class="form-group"><label for="ownAccountEmail">E-Mail für Passwort-Reset</label><input type="email" id="ownAccountEmail" autocomplete="email" placeholder="name@beispiel.de"></div>
+                                    <div class="form-group"><label for="ownEmailPassword">Aktuelles Passwort zur Bestätigung</label><input type="password" id="ownEmailPassword" autocomplete="current-password"></div>
+                                    <button type="button" class="btn btn-secondary btn-compact" onclick="updateOwnAccountEmail()">E-Mail speichern</button>
+                                </div>
+                                <div>
+                                    <div class="form-group"><label for="currentAdminPassword">Aktuelles Passwort</label><input type="password" id="currentAdminPassword" autocomplete="current-password"></div>
+                                    <div class="form-group"><label for="newAdminPassword">Neues Passwort</label><input type="password" id="newAdminPassword" autocomplete="new-password" placeholder="mindestens 8 Zeichen"></div>
+                                    <div class="form-group"><label for="repeatAdminPassword">Neues Passwort wiederholen</label><input type="password" id="repeatAdminPassword" autocomplete="new-password"></div>
+                                    <button type="button" class="btn btn-primary btn-compact" onclick="changeAdminPassword()">Passwort ändern</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="setup-section settings-card" id="userManagementCard">
+                            <h2 class="subheading">Benutzer & Rollen</h2>
+                            <p class="settings-help">Nur der Superadmin kann E-Mail-Adressen und Passwörter der Benutzerkonten verwalten. Rechte: Superadmin = alles, Verwaltung = Personen/Gruppen/Planung, Spenden = Spendenerfassung.</p>
+                            <div id="userAccountsList"></div>
+                        </div>
+
+                        <div class="setup-section settings-card" id="smtpSettingsCard">
+                            
+                            <div class="smtp-card-head"><div><h2 class="subheading">SMTP / Passwort-Reset</h2><p class="settings-help">Konfiguriert den Versand der Reset-E-Mails. IMAP wird nicht benötigt, da die App nur E-Mails versendet.</p></div><span id="smtpStatusBadge" class="smtp-status smtp-status-off">Nicht eingerichtet</span></div>
+                            <div class="smtp-form-grid">
+                                <div class="form-group"><label for="smtpHost">SMTP-Server</label><input type="text" id="smtpHost" placeholder="smtp.example.de" autocomplete="off"></div>
+                                <div class="form-group"><label for="smtpPort">Port</label><input type="number" id="smtpPort" min="1" max="65535" value="587" inputmode="numeric"></div>
+                                <div class="form-group"><label for="smtpSecurity">Verschlüsselung</label><select id="smtpSecurity"><option value="starttls">STARTTLS (meist Port 587)</option><option value="ssl">SSL/TLS (meist Port 465)</option><option value="none">Keine</option></select></div>
+                                <div class="form-group"><label for="smtpUsername">SMTP-Benutzername</label><input type="text" id="smtpUsername" autocomplete="off" placeholder="sternsinger@example.de"></div>
+                                <div class="form-group"><label for="smtpPassword">SMTP-Passwort</label><input type="password" id="smtpPassword" autocomplete="new-password" placeholder="Leer lassen = bisheriges Passwort behalten"><div class="settings-help" id="smtpPasswordHint">Noch kein Passwort gespeichert.</div></div>
+                                <div class="form-group"><label for="smtpFromAddress">Absender-E-Mail</label><input type="email" id="smtpFromAddress" autocomplete="off" placeholder="sternsinger@example.de"></div>
+                                <div class="form-group smtp-wide"><label for="smtpAppBaseUrl">Öffentliche App-URL</label><input type="url" id="smtpAppBaseUrl" autocomplete="off" placeholder="https://sternsinger.example.de"><div class="settings-help">Diese Adresse wird in den Reset-Link geschrieben. Leer = aktuelle aufgerufene Adresse verwenden.</div></div>
+                                <div class="form-group"><label>Reset-Link gültig</label><div class="smtp-inline"><input type="number" id="smtpResetTtl" min="5" max="1440" value="30" inputmode="numeric"><span>Minuten</span></div></div>
+                            </div>
+                            <div class="smtp-actions"><button type="button" class="btn btn-primary" onclick="saveSmtpSettings()">SMTP speichern</button></div>
+                            <div class="smtp-test-box"><div><strong>Verbindung testen</strong><div class="settings-help">Speichere die Einstellungen zuerst und sende anschließend eine Test-E-Mail.</div></div><div class="smtp-test-row"><input type="email" id="smtpTestRecipient" placeholder="test@example.de"><button type="button" class="btn btn-secondary" onclick="sendSmtpTestMail()">Test-E-Mail senden</button></div></div>
+                            <div class="info-box">Die SMTP-Zugangsdaten werden serverseitig im persistenten Docker-Volume gespeichert und nicht über den normalen JSON-Export ausgegeben. Portainer-Umgebungsvariablen bleiben als Fallback erhalten.</div>
+                        </div>
+
+                        <div class="setup-section settings-card" id="privacySettingsCard">
+                            
+                            <h2 class="subheading">Datenschutz & DSGVO-Werkzeuge</h2>
+                            <p class="settings-help">Technische Privacy-by-Design-Funktionen. Die konkrete Rechtsgrundlage, Informationspflichten und Aufbewahrungsfristen müssen zu eurer Gemeinde/Organisation passen.</p>
+                            <div class="privacy-status-grid">
+                                <div class="privacy-chip"><div><strong>Keine Tracker</strong><span>Keine Analyse-, Werbe- oder Social-Media-Skripte.</span></div></div>
+                                <div class="privacy-chip"><div><strong>Karten über Server</strong><span>Browser verbinden nicht direkt zu OSM/CDNs; Karten werden serverseitig proxiert.</span></div></div>
+                                <div class="privacy-chip"><div><strong>Audit ohne IP</strong><span>Sicherheitsrelevante Aktionen werden ohne IP-Adresse protokolliert.</span></div></div>
+                            </div>
+                            <div class="privacy-grid">
+                                <div class="form-group"><label for="privacyControllerName">Verantwortliche Stelle / Kirchengemeinde</label><input type="text" id="privacyControllerName" placeholder="z. B. Kath. Kirchengemeinde …"></div>
+                                <div class="form-group"><label for="privacyControllerContact">Datenschutz-Kontakt</label><input type="text" id="privacyControllerContact" placeholder="E-Mail / Anschrift / Datenschutzbeauftragter"></div>
+                                <div class="form-group"><label for="privacyRetentionYears">Aufbewahrung Jahresarchive</label><select id="privacyRetentionYears"><option value="1">1 Jahr</option><option value="2">2 Jahre</option><option value="3">3 Jahre</option><option value="5">5 Jahre</option><option value="10">10 Jahre</option></select></div>
+                                <div class="form-group"><label for="privacyAuditRetentionDays">Audit-Protokoll</label><select id="privacyAuditRetentionDays"><option value="30">30 Tage</option><option value="90">90 Tage</option><option value="180">180 Tage</option><option value="365">1 Jahr</option><option value="730">2 Jahre</option></select></div>
+                                <div class="form-group full"><div class="feature-toggle"><div><strong>Externe Kartendienste erlauben</strong><div class="settings-help">Nominatim/Overpass/OSRM werden ausschließlich vom Server angesprochen. Ausschalten deaktiviert Online-Karten und Straßensuche.</div></div><input type="checkbox" id="privacyExternalMapsEnabled" aria-label="Externe Kartendienste erlauben" checked></div></div>
+                            </div>
+                            <div class="button-group"><button type="button" class="btn btn-primary" id="privacySaveButton" onclick="savePrivacySettings()">Datenschutz-Einstellungen speichern</button><button type="button" class="btn btn-secondary" id="privacyPurgeArchiveButton" onclick="purgeExpiredArchives()">Aufbewahrungsfrist anwenden</button><button type="button" class="btn btn-secondary" onclick="window.open('/datenschutz','_blank','noopener')">Datenschutzhinweise ansehen</button></div>
+                            <div class="privacy-subsection">
+                                <h2 class="subheading">Betroffenenrechte</h2>
+                                <p class="settings-help">Person auswählen und die gespeicherten Daten als JSON ausgeben. Vollständiges Löschen entfernt die Person auch aus Gruppen und Jahresarchiven.</p>
+                                <div class="privacy-person-row"><div class="form-group"><label for="privacyPersonSelect">Person</label><select id="privacyPersonSelect"></select></div><button type="button" class="btn btn-secondary btn-compact" onclick="exportPrivacyPerson()">{{ icon('download') }}Datenauskunft</button><button type="button" class="btn btn-danger btn-compact" id="privacyEraseButton" onclick="erasePrivacyPerson()">Daten vollständig löschen</button></div>
+                            </div>
+                            <div class="privacy-subsection" id="privacyAuditSection">
+                                <div><div><h2 class="subheading">Audit-Protokoll</h2><p class="settings-help">Nur sicherheitsrelevante Vorgänge, ohne IP-Adressen und ohne Inhaltsdaten von Personen.</p></div><div><button type="button" class="btn btn-secondary btn-small btn-compact" onclick="loadPrivacyAudit()">{{ icon('refresh-cw') }}Aktualisieren</button><button type="button" class="btn btn-secondary btn-small btn-compact" onclick="purgePrivacyAudit()">Alte Einträge bereinigen</button></div></div>
+                                <div id="privacyAuditList" class="audit-list"><div class="settings-help">Noch nicht geladen.</div></div>
+                            </div>
+                            <div class="info-box">Für eine datenschutzgerechte Nutzung gehören zusätzlich organisatorische Maßnahmen dazu: nur notwendige Daten erfassen, Benutzerkonten persönlich vergeben, regelmäßige Backups schützen, HTTPS verwenden und die Aufbewahrungsfristen tatsächlich umsetzen.</div>
+                        </div>
+<div id="dataSettingsCard" class="setup-section settings-card">
+                            <h2 class="subheading">Datenverwaltung</h2>
+                            <p>Planungsdaten als JSON exportieren oder importieren.</p>
+                            <div class="button-group">
+                                <button type="button" class="btn btn-success" onclick="exportData()">{{ icon('download') }}JSON exportieren</button>
+                                <button type="button" class="btn btn-primary" onclick="importData()">{{ icon('upload') }}JSON importieren</button>
+                            </div>
+                            <input type="file" id="fileInput" hidden accept=".json">
+                        </div>
+
+                        {% if current_role == 'superadmin' %}
+                        <div id="backupCard" class="setup-section settings-card">
+                            <h2 class="subheading">Vollständiges Backup</h2>
+                            <p class="settings-help">Das ZIP enthält die Datenbank mit Jahresarchiven, Spenden, Benutzerkonten und Einstellungen sowie die hochgeladenen Anhänge. Bewahre die Datei geschützt auf.</p>
+                            <button type="button" class="btn btn-primary" onclick="downloadFullBackup()">{{ icon('download') }}Vollständiges Backup herunterladen</button>
+                        </div>
+                        {% endif %}
+
+                        <div id="archivesCard" class="setup-section settings-card archive-settings-card">
+                            <h2 class="subheading">Archiv</h2>
+                            <p class="settings-help">Planungsstände als Momentaufnahme aufbewahren und später wiederherstellen.</p>
+                            <div class="setup-group">
+                                <div class="form-group"><label for="archiveLabel">Bezeichnung</label><input type="text" id="archiveLabel" placeholder="z. B. Sternsinger 2027"></div>
+                                <button type="button" class="btn btn-primary btn-compact" onclick="createArchive()">Stand archivieren</button>
+                            </div>
+                            <div class="info-box">Beim Archivieren bleibt der aktuell bearbeitete Datenbestand unverändert.</div>
+                            <div id="archiveList"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+</main></div></div>
+    <div id="renameModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Gruppe umbenennen</div>
+            <div class="form-group">
+                <label for="renameInput">Neuer Name:</label>
+                <input type="text" id="renameInput" placeholder="Gruppennamen eingeben">
+            </div>
+            <div class="modal-buttons">
+                <button type="button" class="btn btn-primary" onclick="saveGroupName()">Speichern</button>
+                <button type="button" class="btn btn-secondary" onclick="closeRenameModal()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="streetEditModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header" id="streetEditTitle">Straßen der Gruppe bearbeiten</div>
+            <div class="street-editor-grid">
+                <div class="form-group"><label for="streetEditStreet">Straße</label><select id="streetEditStreet"></select></div>
+                <div class="form-group"><label for="streetEditSection">Teilstück / Bereich (optional)</label><input type="text" id="streetEditSection" placeholder="z. B. Hausnr. 1–35"></div>
+                <button type="button" class="btn btn-primary btn-compact" onclick="addStreetFromGroupEditor()">{{ icon('plus') }}Hinzufügen</button>
+            </div>
+            <div id="streetEditList" class="street-edit-list"></div>
+            <div class="modal-buttons"><button type="button" class="btn btn-secondary" onclick="closeGroupStreetEditor()">Schließen</button></div>
+        </div>
+    </div>
+
+    <div id="assignPersonModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="assignPersonTitle">
+        <div class="modal-content assignment-modal-content">
+            <div class="modal-header" id="assignPersonTitle">Person auswählen</div>
+            <input type="text" id="assignPersonSearch" class="search-box" placeholder="Name suchen…" oninput="renderAssignmentCandidates()">
+            <div id="assignPersonList" class="assignment-list"></div>
+            <div class="modal-buttons"><button type="button" class="btn btn-secondary" onclick="closePersonAssignment()">Schließen</button></div>
+        </div>
+    </div>
+
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Person bearbeiten</div>
+            <div class="form-group">
+                <label for="editVorname">Vorname *</label>
+                <input type="text" id="editVorname">
+            </div>
+            <div class="form-group">
+                <label for="editNachname">Nachname *</label>
+                <input type="text" id="editNachname">
+            </div>
+            <div class="form-group">
+                <label for="editAdresse">Adresse</label>
+                <input type="text" id="editAdresse">
+            </div>
+            <div class="form-group">
+                <label for="editTel">Telefonnummer</label>
+                <input type="tel" id="editTel">
+            </div>
+            <div class="form-group">
+                <label for="editInfo">Zusätzliche Informationen</label>
+                <textarea id="editInfo"></textarea>
+            </div>
+            <div id="editDietFields" class="diet-grid">
+                <div class="form-group"><label for="editErnaehrung">Ernährung</label><select id="editErnaehrung"><option value="normal">Keine Besonderheit</option><option value="vegetarisch">Vegetarisch</option><option value="vegan">Vegan</option></select></div>
+                <div class="form-group"><label for="editUnvertraeglichkeiten">Unverträglichkeiten / Allergien</label><input type="text" id="editUnvertraeglichkeiten" placeholder="z. B. Nüsse, Laktose, Gluten"></div>
+                <div class="form-group"><label for="editSternsingerNotiz">Sternsinger-Notiz</label><input type="text" id="editSternsingerNotiz" placeholder="z. B. wird um 13:00 Uhr abgeholt"></div>
+            </div>
+            <div class="form-group">
+                <label>Rollen * <span>· Mehrfachauswahl möglich</span></label>
+                <div class="category-buttons">
+                    <button type="button" class="category-btn sternsinger" data-category="sternsinger" onclick="selectEditCategory('sternsinger')">Sternsinger</button>
+                    <button type="button" class="category-btn begleiter" data-category="begleiter" onclick="selectEditCategory('begleiter')">Begleiter</button>
+                    <button type="button" class="category-btn mittagessen" data-category="mittagessen" onclick="selectEditCategory('mittagessen')">Mittagessen</button>
+                    <button type="button" class="category-btn helfer" data-category="helfer" onclick="selectEditCategory('helfer')">Helfer</button>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button type="button" class="btn btn-primary" onclick="savePerson()">Speichern</button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="helperDayTitleModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="helperDayTitleHeading">
+        <div class="modal-content">
+            <div class="modal-header" id="helperDayTitleHeading">Einsatztag benennen</div>
+            <p class="settings-help" id="helperDayTitleDate"></p>
+            <form onsubmit="event.preventDefault(); saveHelperDayTitle()">
+                <div class="form-group">
+                    <label for="helperDayTitleInput">Titel (optional)</label>
+                    <input type="text" id="helperDayTitleInput" maxlength="120" placeholder="z. B. Vorbereitungen, Aussendung oder Abschluss" autocomplete="off">
+                    <small class="settings-help">Der Titel erscheint hinter dem Datum im Einsatzplan und in den Ausdrucken. Zum Entfernen das Feld leeren.</small>
+                </div>
+                <div class="modal-buttons">
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeHelperDayTitle()">Abbrechen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="helperTaskEditModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="helperTaskEditTitle">
+        <div class="modal-content">
+            <div class="modal-header" id="helperTaskEditTitle">Helfereinsatz bearbeiten</div>
+            <div class="helper-task-edit-grid">
+                <div class="form-group"><label for="helperEditPerson">Helfer</label><select id="helperEditPerson"></select></div>
+                <div class="form-group"><label for="helperEditTask">Aufgabe</label><select id="helperEditTask" onchange="toggleHelperEditOtherTask()"></select></div>
+                <div class="form-group" id="helperEditOtherWrap"><label for="helperEditOther">Andere Aufgabe</label><input type="text" id="helperEditOther" placeholder="Aufgabe eingeben"></div>
+                <div class="form-group helper-edit-wide"><label for="helperEditDetail">Präzisierung / Details</label><input type="text" id="helperEditDetail" placeholder="z. B. Tische im Pfarrsaal aufbauen"></div>
+                <div class="form-group"><label for="helperEditDate">Datum</label><input type="date" id="helperEditDate"></div>
+                <div class="form-group"><label for="helperEditFrom">Von</label><input type="time" id="helperEditFrom"></div>
+                <div class="form-group"><label for="helperEditTo">Bis (optional)</label><input type="time" id="helperEditTo"></div>
+            </div>
+            <div class="modal-buttons">
+                <button type="button" class="btn btn-primary" onclick="saveHelperTaskEdit()">Änderungen speichern</button>
+                <button type="button" class="btn btn-secondary" onclick="closeHelperTaskEdit()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirmModal" class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="modal-content">
+            
+            <div class="modal-header" id="confirmTitle">Bitte bestätigen</div>
+            <div class="confirm-text" id="confirmText"></div>
+            <div class="modal-buttons">
+                <button type="button" class="btn btn-primary" id="confirmYes">Bestätigen</button>
+                <button type="button" class="btn btn-muted" id="confirmNo">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="actionRolloverModal" class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="actionRolloverTitle">
+        <div class="modal-content">
+            
+            <div class="modal-header" id="actionRolloverTitle">Aktion abschließen & neue starten</div>
+            <div class="confirm-text">Der aktuelle Stand wird zuerst vollständig archiviert. Danach beginnt die nächste Sternsinger-Aktion mit frischen Jahresdaten.</div>
+            <div class="form-group"><label for="rolloverArchiveLabel">Archiv-Bezeichnung</label><input type="text" id="rolloverArchiveLabel"></div>
+            <div class="form-group"><label for="rolloverNextDate">Neue Aktion</label><input type="date" id="rolloverNextDate"></div>
+            <strong>Personen in die neue Aktion übernehmen</strong>
+            <div class="rollover-options">
+                <label class="rollover-option"><input type="checkbox" id="rolloverSternsinger" checked><span><strong>Sternsinger</strong><br><small>Kontaktdaten, Ernährung und Allergien bleiben. Einwilligungen und Jahresnotizen werden zurückgesetzt.</small></span></label>
+                <label class="rollover-option"><input type="checkbox" id="rolloverBegleiter" checked><span><strong>Begleiter</strong><br><small>Kontaktdaten werden übernommen, Gruppenzuordnung entfällt.</small></span></label>
+                <label class="rollover-option"><input type="checkbox" id="rolloverMittagessen" checked><span><strong>Mittagessen</strong><br><small>Kontaktdaten werden übernommen, Gruppenzuordnung entfällt.</small></span></label>
+                <label class="rollover-option"><input type="checkbox" id="rolloverHelfer" checked><span><strong>Helfer</strong><br><small>Kontaktdaten bleiben, Helfereinsätze werden geleert.</small></span></label>
+                <label class="rollover-option"><input type="checkbox" id="rolloverGroupStructure" checked><span><strong>Gruppenstruktur übernehmen</strong><br><small>Gruppennamen bleiben, alle Plätze und Straßen-Zuordnungen starten leer.</small></span></label>
+            </div>
+            <div class="warning-box">Hausanmeldungen, Spendenerfassung, Gruppenzuordnungen, Straßen-Zuordnungen, Helfereinsätze sowie Sternsinger-Einwilligungen werden für die neue Aktion zurückgesetzt. Straßen-Stammdaten und Kirchenangaben bleiben erhalten.</div>
+            <div class="modal-buttons">
+                <button type="button" class="btn btn-primary" onclick="submitActionRollover()">Aktion abschließen</button>
+                <button type="button" class="btn btn-muted" onclick="closeActionRolloverModal()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="donationResetModal" class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="donationResetTitle">
+        <div class="modal-content">
+            
+            <div class="modal-header" id="donationResetTitle">Spenden komplett zurücksetzen</div>
+            <div class="confirm-text">Alle Spendendaten werden vollständig gelöscht: Datum, Prüfer, Ankunftszeiten, Notizen, Münzen, Scheine und Abschlussstatus. Bitte zur Bestätigung das <strong>Superadmin-Passwort</strong> eingeben.</div>
+            <div class="form-group"><label for="donationResetPassword">Superadmin-Passwort</label><input type="password" id="donationResetPassword" autocomplete="current-password"></div>
+            <div class="modal-buttons">
+                <button type="button" class="btn btn-danger" onclick="submitDonationReset()">Endgültig zurücksetzen</button>
+                <button type="button" class="btn btn-muted" onclick="closeDonationResetModal()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="donationUnlockModal" class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="donationUnlockTitle">
+        <div class="modal-content">
+            
+            <div class="modal-header" id="donationUnlockTitle">Spendenerfassung entsperren</div>
+            <div class="confirm-text">Bitte Benutzername und Passwort eines Spenden-Benutzers oder Superadmins eingeben. Die Freigabe gilt 30 Minuten für diese Sitzung.</div>
+            <div class="form-group"><label for="donationUnlockUser">Benutzername</label><input type="text" id="donationUnlockUser" autocomplete="username"></div>
+            <div class="form-group"><label for="donationUnlockPassword">Passwort</label><input type="password" id="donationUnlockPassword" autocomplete="current-password"></div>
+            <div class="modal-buttons">
+                <button type="button" class="btn btn-primary" onclick="submitDonationUnlock()">Entsperren</button>
+                <button type="button" class="btn btn-muted" onclick="closeDonationUnlockModal()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+<script src="/vendor/leaflet.js"></script>
+<script>
+const CURRENT_USER = {{ current_user|tojson }};
+const CURRENT_ROLE = {{ current_role|tojson }};
+let donationEditUnlocked = {{ donation_unlocked|tojson }};
+const FULL_BACKUP_URL = {{ url_for('download_full_backup')|tojson }};
+</script>
+<script src="/static/planning.js?v={{ app_version }}"></script>
+<script src="/static/workspace.js?v={{ app_version }}"></script>
+</body></html>

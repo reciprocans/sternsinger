@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anmeldung – Sternsinger Verwaltung {{ app_version }}</title>
+{% include "_base.html" %}
+<link rel="stylesheet" href="/static/auth.css?v={{ app_version }}"></head>
+<body><div class="shell"><header>{% include "_brand.html" %}{% include "_theme.html" %}</header>{% include "_scene.html" %}<main class="card">
+      <h1>Anmeldung</h1>
+      {% if error %}<div class="error">{{ error }}</div>{% endif %}
+      <form method="post">
+        <label for="username">Benutzername</label><input id="username" name="username" autocomplete="username" required autofocus>
+        <label for="password">Passwort</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Anmelden</button>
+      </form>
+      <div class="link-row"><a href="{{ url_for('forgot_password') }}">Passwort vergessen?</a><a href="/datenschutz">Datenschutz</a></div>
+      <div class="small">{{ app_version }} · Portainer</div>
+    </main></div></body></html>
